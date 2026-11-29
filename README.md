@@ -140,9 +140,30 @@ def cuandoCompradorIngresaCredencialesValidas_debeEntrarAlDashboard(driver, wait
 |---|---|---|:---:|
 | Ariana | _por definir_ | `test_integrante_1_Ariana.py` | 5 |
 | Integrante 2 | _por definir_ | `test_integrante_2_Integrante2.py` | 5 |
-| Luciana | _por definir_ | `test_integrante_3_Luciana.py` | 5 |
+| Luciana Cecilia Yahuita Lazarte | Inicio/cierre de sesión y registro de usuarios | `test_integrante_3_Luciana.py` | 5 |
 | Integrante 4 | _por definir_ | `test_integrante_4_Integrante4.py` | 5 |
 | Integrante 5 | _por definir_ | `test_integrante_5_Integrante5.py` | 5 |
 | **Total** | | | **25** |
 
 Los 5 casos de cada integrante deben ser parte de los casos de prueba del **Entregable #2**.
+
+### Integrante 3 — Luciana Cecilia Yahuita Lazarte
+
+**Flujo / proceso:** inicio y cierre de sesión (Promotor y Administrador) y registro de usuarios.
+**Requisitos:** RF-01, RF-05, RF-29 · **Archivo:** `pruebas_aceptacion/test_integrante_3_Luciana.py`
+
+| # | Prueba de aceptación | Caso de prueba (Entregable #2) | Qué verifica |
+|---|---|---|---|
+| 1 | `cuandoPromotorIngresaCredencialesValidas_debeIngresarASuDashboard` | CP1 (RF-01) | Un Promotor con correo y contraseña válidos inicia sesión y es redirigido a su dashboard |
+| 2 | `cuandoContrasenaEsIncorrecta_debeMostrarErrorYNoIngresar` | CP14 (RF-01) | Con una contraseña incorrecta se muestra "Correo o contraseña incorrectos." y no se ingresa al dashboard |
+| 3 | `cuandoUsuarioCierraSesionYVuelveAIngresar_debeEntrarNuevamenteAlDashboard` | CP13 (RF-01) | Al presionar "Salir" se vuelve a /login y, al iniciar sesión otra vez con las mismas credenciales, se ingresa al dashboard |
+| 4 | `cuandoAdministradorIngresaCredencialesAsignadas_debeIngresarAlPanelAdmin` | CP15 (RF-29) | El Administrador inicia sesión en /admin/login y es redirigido al panel de administración |
+| 5 | `cuandoConfirmacionDeContrasenaNoCoincide_noDebePermitirElRegistro` | CP12 (RF-05) | En el registro, si la confirmación de contraseña no coincide se muestra "Las contraseñas no coinciden" y el usuario no se registra |
+
+Ejecutar:
+
+```bash
+pytest pruebas_aceptacion/test_integrante_3_Luciana.py -s
+```
+
+Resultado esperado: `5 passed`.
