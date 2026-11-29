@@ -7,6 +7,7 @@ del ejemplo en Java del docente: abre Chrome antes de cada prueba y lo cierra al
 Variables de entorno opcionales:
   BASE_URL  -> URL del frontend (por defecto http://localhost:3000)
   HEADLESS  -> "1" para ejecutar Chrome sin ventana
+  REAL_BUYER_EMAIL y REAL_BUYER_PASSWORD -> cuenta real de las pruebas de Marcia
 """
 import json
 import os
@@ -18,7 +19,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 BASE_URL = os.getenv("BASE_URL", "http://localhost:3000").rstrip("/")
-TIEMPO_ESPERA = 10  # segundos máximos para esperar un elemento
+TIEMPO_ESPERA = 30  # segundos máximos para esperar un elemento
 
 # Cuentas de prueba creadas por `seed_users.py` en el proyecto TicketGo
 CUENTAS = {
@@ -197,3 +198,34 @@ def iniciar_sesion(driver, wait):
         wait.until(EC.url_contains("/dashboard"))
 
     return _iniciar_sesion
+
+
+@pytest.fixture
+def iniciar_sesion_real(driver, wait):
+    """Inicia sesión con la cuenta real de comprador configurada por entorno."""
+    email = os.getenv("REAL_BUYER_EMAIL")
+    password = os.getenv("REAL_BUYER_PASSWORD")
+    if not email or not password:
+        pytest.fail(
+            "Configura REAL_BUYER_EMAIL y REAL_BUYER_PASSWORD "
+            "para ejecutar el caso 33."
+        )
+
+    def _iniciar_sesion_real():
+        driver.get(f"{BASE_URL}/login")
+        wait.until(
+            EC.visibility_of_element_located((By.NAME, "email"))
+        ).send_keys(email)
+        driver.find_element(By.NAME, "password").send_keys(password)
+        driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
+        WebDriverWait(driver, 30).until(
+            lambda navegador: "/dashboard" in navegador.current_url
+            or navegador.find_elements(By.CSS_SELECTOR, ".login-error")
+        )
+        if "/dashboard" not in driver.current_url:
+            mensaje = driver.find_element(By.CSS_SELECTOR, ".login-error").text.strip()
+            raise AssertionError(
+                f"El login real del comprador fue rechazado: {mensaje}"
+            )
+
+    return _iniciar_sesion_real

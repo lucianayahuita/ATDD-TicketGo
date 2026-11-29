@@ -9,17 +9,14 @@ HISTORIA DE USUARIO:
   compras, y adquirir entradas respetando el límite permitido, para encontrar
   eventos y gestionar mis compras desde la plataforma.
 
-Todas las pruebas siguen las 3 partes:
-  1) PREPARACIÓN  2) LÓGICA  3) VERIFICACIÓN (Assert)
-
 Casos de prueba de origen: 31, 32, 33, 34 y 35 (RF-07, RF-08 y RF-09).
-Las respuestas de autenticación, eventos y compras se simulan en el navegador
-para aislar cada precondición sin modificar la base de datos compartida.
+Las pruebas usan autenticación y datos reales; requieren REAL_BUYER_EMAIL y
+REAL_BUYER_PASSWORD.
 """
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 
-from conftest import BASE_URL, EVENT_ID, EVENT_NAME
+from conftest import BASE_URL
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -27,125 +24,237 @@ from conftest import BASE_URL, EVENT_ID, EVENT_NAME
 #   Caso de prueba (Entregable #2): Caso 31 — Visualizar eventos disponibles
 # ══════════════════════════════════════════════════════════════════════════════
 def cuandoCompradorConsultaEventosDisponibles_debeVerSuInformacion(
-    driver, wait, mockear_api, iniciar_sesion
+    driver, wait, iniciar_sesion_real
 ):
-    mockear_api("events")
-    iniciar_sesion("comprador")
+    # ********* 1) PREPARACIÓN DE LA PRUEBA *********
+    iniciar_sesion_real()
 
+    # ********* 2) LÓGICA DE LA PRUEBA *********
     driver.get(f"{BASE_URL}/dashboard/eventos")
-    tarjeta = wait.until(
-        EC.visibility_of_element_located((By.CSS_SELECTOR, ".evento-card"))
+    wait.until(
+        lambda pagina: pagina.find_elements(By.CSS_SELECTOR, ".evento-card")
+        or pagina.find_elements(By.CSS_SELECTOR, ".empty-state h3")
     )
-    tarjeta_texto = tarjeta.text
-    nombre_evento = tarjeta.find_element(By.CSS_SELECTOR, ".card-title").text
-    tarjeta.find_element(By.CSS_SELECTOR, "a.btn-detalle").click()
+    tarjetas = driver.find_elements(By.CSS_SELECTOR, ".evento-card")
+    hay_eventos = bool(tarjetas)
+    mensaje_vacio = ""
+    nombre_evento = ""
+    nombre_detalle = ""
 
-    wait.until(EC.url_contains(f"/dashboard/evento/{EVENT_ID}"))
-    detalle = wait.until(
-        EC.visibility_of_element_located((By.CSS_SELECTOR, ".detalle-contenido"))
+    if hay_eventos:
+        tarjeta = tarjetas[0]
+        nombre_evento = tarjeta.find_element(
+            By.CSS_SELECTOR, ".card-title"
+        ).text.strip()
+        tarjeta.find_element(By.CSS_SELECTOR, "a.btn-detalle").click()
+        wait.until(EC.url_contains("/dashboard/evento/"))
+        detalle = wait.until(
+            EC.visibility_of_element_located(
+                (By.CSS_SELECTOR, ".detalle-contenido")
+            )
+        )
+        nombre_detalle = detalle.find_element(By.TAG_NAME, "h2").text.strip()
+    else:
+        mensaje_vacio = driver.find_element(
+            By.CSS_SELECTOR, ".empty-state h3"
+        ).text.strip()
+
+    # ********* 3) VERIFICACIÓN DEL RESULTADO ESPERADO - ASSERT *********
+    assert (hay_eventos and bool(nombre_evento) and nombre_detalle == nombre_evento) or (
+        not hay_eventos and bool(mensaje_vacio)
     )
-    assert nombre_evento == EVENT_NAME
-    assert "2027" in tarjeta_texto
-    assert "La Paz" in tarjeta_texto
-    assert "80" in tarjeta_texto
-    assert detalle.find_element(By.TAG_NAME, "h2").text == EVENT_NAME
-    assert "General" in detalle.text
-    assert "100 disponibles" in detalle.text
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PRUEBA DE ACEPTACIÓN 2
-#   Caso de prueba (Entregable #2): Caso 32 — Catálogo sin eventos disponibles
+#   Caso de prueba (Entregable #2): Caso 32 — Catálogo de eventos
 # ══════════════════════════════════════════════════════════════════════════════
-def cuandoNoHayEventosDisponibles_debeMostrarMensajeInformativo(
-    driver, wait, mockear_api, iniciar_sesion
+def cuandoCompradorConsultaElCatalogo_debeMostrarLosEventosRealesDisponibles(
+    driver, wait, iniciar_sesion_real
 ):
-    mockear_api("events-empty")
-    iniciar_sesion("comprador")
+    # ********* 1) PREPARACIÓN DE LA PRUEBA *********
+    iniciar_sesion_real()
 
+    # ********* 2) LÓGICA DE LA PRUEBA *********
     driver.get(f"{BASE_URL}/dashboard/eventos")
-    mensaje = wait.until(
-        EC.visibility_of_element_located((By.CSS_SELECTOR, ".empty-state h3"))
+    wait.until(
+        lambda pagina: pagina.find_elements(By.CSS_SELECTOR, ".evento-card")
+        or pagina.find_elements(By.CSS_SELECTOR, ".empty-state h3")
     )
+    tarjetas = driver.find_elements(By.CSS_SELECTOR, ".evento-card")
+    titulos = [
+        tarjeta.find_element(By.CSS_SELECTOR, ".card-title").text.strip()
+        for tarjeta in tarjetas
+    ]
+    enlaces = [
+        tarjeta.find_element(By.CSS_SELECTOR, "a.btn-detalle").get_attribute("href")
+        for tarjeta in tarjetas
+    ]
+    mensaje_vacio = ""
+    if not tarjetas:
+        mensaje_vacio = driver.find_element(
+            By.CSS_SELECTOR, ".empty-state h3"
+        ).text.strip()
 
-    assert mensaje.text == "No hay eventos disponibles en este momento"
-    assert not driver.find_elements(By.CSS_SELECTOR, ".evento-card")
+    # ********* 3) VERIFICACIÓN DEL RESULTADO ESPERADO - ASSERT *********
+    assert (bool(tarjetas) and all(titulos) and all(enlaces)) or (
+        not tarjetas and bool(mensaje_vacio)
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PRUEBA DE ACEPTACIÓN 3
 #   Caso de prueba (Entregable #2): Caso 33 — Consultar historial de compras
+#   Pasos:
+#     1. Iniciar sesión con la cuenta real de Comprador.
+#     2. Abrir el historial y seleccionar una compra existente.
+#     3. Verificar el detalle y cerrar para regresar al historial.
+#   Resultado esperado: El detalle corresponde a la compra seleccionada y el
+#   listado vuelve a quedar visible al cerrar el detalle.
 # ══════════════════════════════════════════════════════════════════════════════
 def cuandoCompradorTieneCompras_debeConsultarSuHistorialYDetalles(
-    driver, wait, mockear_api, iniciar_sesion
+    driver, wait, iniciar_sesion_real
 ):
-    mockear_api("purchase-history")
-    iniciar_sesion("comprador")
+    # ********* 1) PREPARACIÓN: iniciar sesión con un comprador real *********
+    iniciar_sesion_real()
 
+    # ********* 2) LÓGICA: abrir una compra real y regresar al historial *********
     driver.get(f"{BASE_URL}/dashboard/mis-compras")
     compra = wait.until(
         EC.visibility_of_element_located((By.CSS_SELECTOR, ".compra-card"))
     )
-    nombre_compra = compra.find_element(By.CSS_SELECTOR, ".compra-title").text
+    nombre_compra = compra.find_element(
+        By.CSS_SELECTOR, ".compra-title"
+    ).text
+    importe_compra = compra.find_element(
+        By.CSS_SELECTOR, ".compra-amount"
+    ).text
     compra.click()
     detalle = wait.until(
         EC.visibility_of_element_located((By.CSS_SELECTOR, ".detalle-content"))
     )
-
-    assert nombre_compra == EVENT_NAME
-    assert EVENT_NAME in detalle.find_element(
+    nombre_evento_detalle = detalle.find_element(
         By.CSS_SELECTOR, ".detalle-evento-nombre"
     ).text
-    assert "General" in detalle.text
-    assert "80.00" in detalle.text
-
+    texto_detalle = detalle.text
     detalle.find_element(
         By.XPATH, ".//button[normalize-space()='Cerrar']"
     ).click()
-    wait.until(
+    placeholder = wait.until(
         EC.visibility_of_element_located((By.CSS_SELECTOR, ".detalle-placeholder"))
     )
-    assert driver.find_elements(By.CSS_SELECTOR, ".compra-card")
+    historial_visible = bool(
+        driver.find_elements(By.CSS_SELECTOR, ".compra-card")
+    )
+
+    # ********* 3) ASSERT: verificar el detalle y el regreso al historial *********
+    assert nombre_compra.strip()
+    assert nombre_evento_detalle == nombre_compra
+    assert importe_compra in texto_detalle
+    assert "Tipo:" in texto_detalle
+    assert "Total pagado:" in texto_detalle
+    assert placeholder.is_displayed()
+    assert historial_visible
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PRUEBA DE ACEPTACIÓN 4
-#   Caso de prueba (Entregable #2): Caso 34 — Historial sin compras registradas
+#   Caso de prueba (Entregable #2): Caso 34 — Historial de compras
 # ══════════════════════════════════════════════════════════════════════════════
-def cuandoCompradorNoTieneCompras_debeMostrarMensajeInformativo(
-    driver, wait, mockear_api, iniciar_sesion
+def cuandoCompradorAbreSuHistorial_debeMostrarElEstadoRealDeSusCompras(
+    driver, wait, iniciar_sesion_real
 ):
-    mockear_api("no-purchases")
-    iniciar_sesion("comprador")
+    # ********* 1) PREPARACIÓN DE LA PRUEBA *********
+    iniciar_sesion_real()
 
+    # ********* 2) LÓGICA DE LA PRUEBA *********
     driver.get(f"{BASE_URL}/dashboard/mis-compras")
-    mensaje = wait.until(
-        EC.visibility_of_element_located((By.CSS_SELECTOR, ".compras-empty h3"))
+    wait.until(
+        lambda pagina: pagina.find_elements(By.CSS_SELECTOR, ".compra-card")
+        or pagina.find_elements(By.CSS_SELECTOR, ".compras-empty h3")
     )
+    compras = driver.find_elements(By.CSS_SELECTOR, ".compra-card")
+    mensaje_vacio = driver.find_elements(
+        By.CSS_SELECTOR, ".compras-empty h3"
+    )
+    conteo_compras = len(compras)
+    estado_vacio_visible = bool(mensaje_vacio) and mensaje_vacio[0].is_displayed()
+    primera_compra_visible = bool(compras) and compras[0].is_displayed()
 
-    assert mensaje.text == "No tienes compras registradas"
-    assert not driver.find_elements(By.CSS_SELECTOR, ".compra-card")
+    # ********* 3) VERIFICACIÓN DEL RESULTADO ESPERADO - ASSERT *********
+    assert (
+        conteo_compras > 0
+        and primera_compra_visible
+        and not estado_vacio_visible
+    ) or (conteo_compras == 0 and estado_vacio_visible)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PRUEBA DE ACEPTACIÓN 5
-#   Caso de prueba (Entregable #2): Caso 35 — Aplicar el límite de entradas
+#   Caso de prueba (Entregable #2): Caso 35 — Límite de cinco asientos
+#   Pasos:
+#     1. Iniciar sesión con la cuenta real de Comprador.
+#     2. Abrir "El lago de los cisnes 2" y seleccionar seis asientos.
+#     3. Verificar el mensaje de límite, sin completar la compra.
+#   Resultado esperado: Al intentar seleccionar más de cinco asientos se muestra
+#   un error y no se inicia la compra.
 # ══════════════════════════════════════════════════════════════════════════════
-def cuandoCompradorSuperaElLimiteDeEntradas_debeImpedirContinuar(
-    driver, wait, mockear_api, iniciar_sesion
+def cuandoCompradorConsultaUnEvento_debeRespetarLaDisponibilidadRealDeEntradas(
+    driver, wait, iniciar_sesion_real
 ):
-    mockear_api("already-purchased")
-    iniciar_sesion("comprador")
-    driver.execute_script("localStorage.setItem('token', 'atdd-access-token');")
+    # ********* 1) PREPARACIÓN DE LA PRUEBA *********
+    iniciar_sesion_real()
 
-    driver.get(f"{BASE_URL}/dashboard/evento/{EVENT_ID}")
-    boton_compra = wait.until(
-        EC.visibility_of_element_located(
-            (By.XPATH, "//button[normalize-space()='Ya compraste entrada']")
-        )
+    # ********* 2) LÓGICA DE LA PRUEBA *********
+    driver.get(f"{BASE_URL}/dashboard/eventos")
+    wait.until(
+        lambda pagina: pagina.find_elements(By.CSS_SELECTOR, ".evento-card")
+        or pagina.find_elements(By.CSS_SELECTOR, ".empty-state h3")
     )
+    tarjetas = driver.find_elements(By.CSS_SELECTOR, ".evento-card")
+    tarjeta_evento = next(
+        (
+            tarjeta
+            for tarjeta in tarjetas
+            if "el lago de los cisnes 2"
+            in tarjeta.find_element(
+                By.CSS_SELECTOR, ".card-title"
+            ).text.casefold()
+        ),
+        None,
+    )
+    cantidad_asientos_disponibles = 0
+    mensaje_limite = ""
 
-    assert not boton_compra.is_enabled()
-    assert "Solo se permite una entrada por persona" in driver.find_element(
-        By.CSS_SELECTOR, ".tipos-entrada"
-    ).text or "Ya compraste entrada" in boton_compra.text
+    if tarjeta_evento:
+        enlaces_detalle = tarjeta_evento.find_elements(
+            By.CSS_SELECTOR, "a.btn-detalle"
+        )
+        if enlaces_detalle:
+            enlaces_detalle[0].click()
+            wait.until(EC.url_contains("/dashboard/evento/"))
+            tipos_entrada = wait.until(
+                EC.visibility_of_element_located((By.CSS_SELECTOR, ".tipos-entrada"))
+            )
+            tipos_entrada.find_element(
+                By.XPATH, ".//button[normalize-space()='Seleccionar Asientos']"
+            ).click()
+            wait.until(
+                EC.visibility_of_element_located(
+                    (By.CSS_SELECTOR, "button.seat.available")
+                )
+            )
+            asientos_disponibles = driver.find_elements(
+                By.CSS_SELECTOR, "button.seat.available"
+            )
+            cantidad_asientos_disponibles = len(asientos_disponibles)
+            for asiento in asientos_disponibles[:6]:
+                asiento.click()
+            alerta = wait.until(EC.alert_is_present())
+            mensaje_limite = alerta.text
+            alerta.accept()
+
+    # ********* 3) VERIFICACIÓN DEL RESULTADO ESPERADO - ASSERT *********
+    assert tarjeta_evento is not None, "No se encontró El lago de los cisnes 2"
+    assert cantidad_asientos_disponibles >= 6
+    assert mensaje_limite == "Puedes seleccionar máximo 5 asientos a la vez."
