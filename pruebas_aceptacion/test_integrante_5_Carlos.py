@@ -12,6 +12,7 @@ Verificación: estado visible de la cola.
 """
 
 import os
+import time
 import uuid
 from datetime import date, timedelta
 
@@ -397,14 +398,20 @@ def cuandoElCompradorAbandonaLaCola_debeLiberarSuPosicion(driver, wait):
             )
         )
 
-        # Consultar el estado real del comprador en el backend
-        respuesta = requests.get(
-            f"{QUEUE_URL}/api/v1/queue/{datos['event_id']}/position/",
-            headers={"Authorization": f"Bearer {datos['buyer2_token']}"},
-            timeout=10,
-        )
-
-        resultado = respuesta.json()
+        # Consultar el estado real del comprador en el backend.
+        # La pantalla de cola se oculta antes de que el servidor termine de
+        # procesar la salida, por eso se consulta varias veces (hasta ~15 s)
+        # hasta que el backend confirme que el comprador ya no está en cola.
+        for _intento in range(15):
+            respuesta = requests.get(
+                f"{QUEUE_URL}/api/v1/queue/{datos['event_id']}/position/",
+                headers={"Authorization": f"Bearer {datos['buyer2_token']}"},
+                timeout=10,
+            )
+            resultado = respuesta.json()
+            if respuesta.status_code != 200 or resultado.get("queued") is False:
+                break
+            time.sleep(1)
 
         # ********* 3) VERIFICACIÓN / ASSERT *********
 

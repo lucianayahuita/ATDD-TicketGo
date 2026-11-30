@@ -106,6 +106,96 @@ Las pruebas que aún no se implementaron aparecen como **SKIPPED** (pendientes),
 
 ---
 
+## ✅ Guía paso a paso: ejecutar TODAS las pruebas y generar el reporte
+
+Seguir estos pasos en orden evita los errores más comunes. Usar **Git Bash**.
+
+### Paso 1 — Encender TicketGo
+
+En el repositorio del proyecto (`ProyectoGestionCalidad`):
+
+```bash
+docker compose up -d
+```
+
+Abrir http://localhost:3000 en el navegador y verificar que cargue la página de inicio.
+
+> **Si aparece "404 This page could not be found"** (la caché de Next.js quedó desactualizada):
+>
+> ```bash
+> docker exec frontend rm -rf .next; docker restart frontend
+> ```
+>
+> Esperar ~30 segundos y volver a abrir la página.
+
+> **No usar `--build`** salvo que hayan cambiado los `Dockerfile` o `requirements.txt` del proyecto: necesita Internet para descargar imágenes y, sin conexión, falla con `no such host`.
+
+### Paso 2 — Datos necesarios (solo la primera vez)
+
+Crear las cuentas de prueba (no duplica las que ya existen):
+
+```bash
+docker compose exec service-auth python seed_users.py
+```
+
+Además deben existir en TicketGo (ver los prerrequisitos de cada integrante más abajo):
+
+- Eventos publicados con **"La Paz"** en la Ubicación, de categoría **Música** y **Arte**, y con precios distintos (pruebas de Ariana).
+- El evento publicado **"El lago de los cisnes 2"** con mapa de asientos (≥ 6 libres) y un comprador real con al menos una compra en **otro** evento (pruebas de Marcia).
+
+### Paso 3 — Desactivar los eventos de prueba acumulados (antes de CADA ejecución completa)
+
+Las pruebas de Laura y Carlos crean eventos `ATDD ...` en cada ejecución. El catálogo solo muestra los primeros **50** eventos publicados, así que si se acumulan, otros eventos (como "El lago de los cisnes 2") dejan de aparecer y fallan las pruebas que los buscan. Este comando **no borra** nada, solo los marca como cancelados:
+
+```bash
+docker exec events_db psql -U admin -d events_db -c "UPDATE events_event SET status='cancelled' WHERE status='published' AND name LIKE 'ATDD%';"
+```
+
+### Paso 4 — Preparar este repositorio
+
+```bash
+cd ATDD-TicketGo
+source venv/Scripts/activate        # si no existe: python -m venv venv
+pip install -r requirements.txt     # selenium, pytest, requests, pytest-html
+```
+
+### Paso 5 — Configurar la cuenta de comprador (pruebas de Marcia)
+
+En la **misma terminal** donde se ejecutará `pytest` (las variables se pierden al cerrarla):
+
+```bash
+export REAL_BUYER_EMAIL="correo-del-comprador@ejemplo.com"
+export REAL_BUYER_PASSWORD='ContraseñaDelComprador'
+```
+
+### Paso 6 — Ejecutar todas las pruebas y generar el reporte
+
+```bash
+pytest -v --html=reportes/reporte_aceptacion.html --self-contained-html
+```
+
+Tarda ~4–5 minutos. Resultado esperado: **`26 passed`** (25 de los integrantes + el ejemplo `test_00`).
+
+### Paso 7 — Ver el reporte de ejecución
+
+```bash
+start reportes/reporte_aceptacion.html
+```
+
+El reporte HTML muestra la fecha y hora, el resumen (passed/failed) y cada prueba con su resultado y duración.
+
+### Si algo falla
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `Configura REAL_BUYER_EMAIL y REAL_BUYER_PASSWORD` | Faltan las variables del Paso 5 | Repetir el Paso 5 en la misma terminal |
+| `ModuleNotFoundError: No module named ...` | Faltan dependencias | `pip install -r requirements.txt` |
+| `TimeoutException` en el login o al cargar una página | El frontend responde 404 o está lento (modo desarrollo) | Revisar http://localhost:3000; si da 404, limpiar la caché (Paso 1) y volver a ejecutar |
+| `No se encontró El lago de los cisnes 2` | Demasiados eventos `ATDD` publicados | Repetir el Paso 3 |
+| `ERR_CONNECTION_REFUSED` | TicketGo está apagado | Repetir el Paso 1 |
+
+---
+
 ## ✍️ Formato de cada prueba de aceptación
 
 Cada archivo indica el **flujo** probado y la **historia de usuario**. Cada prueba indica el **caso de

@@ -209,10 +209,18 @@ def cuandoCompradorConsultaUnEvento_debeRespetarLaDisponibilidadRealDeEntradas(
 
     # ********* 2) LÓGICA DE LA PRUEBA *********
     driver.get(f"{BASE_URL}/dashboard/eventos")
-    wait.until(
-        lambda pagina: pagina.find_elements(By.CSS_SELECTOR, ".evento-card")
-        or pagina.find_elements(By.CSS_SELECTOR, ".empty-state h3")
-    )
+    # Se espera a que la tarjeta del evento esté cargada (el catálogo puede
+    # tardar si hay muchos eventos); si no aparece, se continúa y el assert
+    # final informa que no se encontró.
+    try:
+        wait.until(
+            lambda pagina: any(
+                "el lago de los cisnes 2" in tarjeta.text.casefold()
+                for tarjeta in pagina.find_elements(By.CSS_SELECTOR, ".evento-card")
+            )
+        )
+    except TimeoutException:
+        pass
     tarjetas = driver.find_elements(By.CSS_SELECTOR, ".evento-card")
     tarjeta_evento = next(
         (

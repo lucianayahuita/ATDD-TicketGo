@@ -1,3 +1,4 @@
 selenium>=4.15,<5
 pytest>=7.4,<9
 requests>=2.31
+pytest-html>=4.1
