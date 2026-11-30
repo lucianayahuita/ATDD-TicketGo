@@ -34,7 +34,7 @@ ATDD-TicketGo/
     ├── conftest.py               # abre/cierra Chrome, URL base, cuentas de prueba, login
     ├── test_00_ejemplo_login.py  # ejemplo de referencia del formato
     ├── test_integrante_1_Ariana.py
-    ├── test_integrante_2_Integrante2.py
+    ├── test_integrante_2_Marcia.py
     ├── test_integrante_3_Luciana.py
     ├── test_integrante_4_Integrante4.py
     └── test_integrante_5_Integrante5.py
@@ -139,13 +139,55 @@ def cuandoCompradorIngresaCredencialesValidas_debeEntrarAlDashboard(driver, wait
 | Integrante | Flujo / proceso | Archivo | Pruebas |
 |---|---|---|:---:|
 | Ariana | _por definir_ | `test_integrante_1_Ariana.py` | 5 |
-| Integrante 2 | _por definir_ | `test_integrante_2_Integrante2.py` | 5 |
+| Marcia | Exploración de eventos, historial de compras y selección de asientos (Comprador) | `test_integrante_2_Marcia.py` | 5 |
 | Luciana Cecilia Yahuita Lazarte | Inicio/cierre de sesión y registro de usuarios | `test_integrante_3_Luciana.py` | 5 |
 | Integrante 4 | _por definir_ | `test_integrante_4_Integrante4.py` | 5 |
 | Integrante 5 | _por definir_ | `test_integrante_5_Integrante5.py` | 5 |
 | **Total** | | | **25** |
 
 Los 5 casos de cada integrante deben ser parte de los casos de prueba del **Entregable #2**.
+
+### Integrante 2 — Marcia
+
+**Flujo / proceso:** exploración del catálogo de eventos, historial de compras y límite de selección de asientos (rol Comprador).
+**Archivo:** `pruebas_aceptacion/test_integrante_2_Marcia.py`
+
+Estas pruebas usan el **sistema real** (sin datos simulados): inician sesión con una cuenta real de Comprador y leen eventos y compras de la base de datos de TicketGo.
+
+| # | Prueba de aceptación | Caso de prueba (Entregable #2) | Qué verifica |
+|---|---|---|---|
+| 1 | `cuandoCompradorConsultaEventosDisponibles_debeVerSuInformacion` | Caso 31 — Visualizar eventos disponibles | En "Explorar Eventos", al abrir un evento se muestra su detalle con el mismo nombre; si no hay eventos, se muestra el mensaje de catálogo vacío |
+| 2 | `cuandoCompradorConsultaElCatalogo_debeMostrarLosEventosRealesDisponibles` | Caso 32 — Catálogo de eventos | Cada tarjeta del catálogo tiene título y enlace al detalle; si no hay eventos, se muestra el mensaje de catálogo vacío |
+| 3 | `cuandoCompradorTieneCompras_debeConsultarSuHistorialYDetalles` | Caso 33 — Consultar historial de compras | En "Mis Compras", el detalle de una compra coincide con la compra seleccionada (evento, importe, tipo y total pagado) y al cerrarlo se vuelve al listado |
+| 4 | `cuandoCompradorAbreSuHistorial_debeMostrarElEstadoRealDeSusCompras` | Caso 34 — Historial de compras | El historial muestra las compras del comprador o, si no tiene, el mensaje de historial vacío (nunca ambos a la vez) |
+| 5 | `cuandoCompradorConsultaUnEvento_debeRespetarLaDisponibilidadRealDeEntradas` | Caso 35 — Límite de cinco asientos | Al intentar seleccionar 6 asientos en "El lago de los cisnes 2" se muestra "Puedes seleccionar máximo 5 asientos a la vez." |
+
+**Prerrequisitos (datos que deben existir en TicketGo antes de ejecutar):**
+
+1. TicketGo encendido (`docker compose up -d`) y accesible en http://localhost:3000.
+2. Una **cuenta real con rol Comprador** que pueda iniciar sesión. Si no existe, crearla registrándose en `/registro` o con `seed_users.py` (crea `comprador@ticketproject.com` / `Comprador1234!`).
+3. Para la **prueba 3**: ese comprador debe tener **al menos una compra** (en cualquier evento **distinto** de "El lago de los cisnes 2").
+4. Para la **prueba 5**:
+   - Debe existir un evento **publicado** llamado **"El lago de los cisnes 2"**, con un tipo de entrada con mapa de asientos y **al menos 6 asientos disponibles**.
+   - El comprador **no** debe tener una compra activa o pendiente de ese evento. Si la tiene, la página muestra "Ya compraste entrada" en lugar de "Seleccionar Asientos" y la prueba falla.
+
+**Ejecutar** (Git Bash, desde `ATDD-TicketGo` con el `venv` activo). Las credenciales del comprador se pasan por variables de entorno para no escribirlas en el código:
+
+```bash
+export REAL_BUYER_EMAIL="correo-del-comprador@ejemplo.com"
+export REAL_BUYER_PASSWORD='ContraseñaDelComprador'
+pytest pruebas_aceptacion/test_integrante_2_Marcia.py -s
+```
+
+En PowerShell:
+
+```powershell
+$env:REAL_BUYER_EMAIL="correo-del-comprador@ejemplo.com"; $env:REAL_BUYER_PASSWORD="ContraseñaDelComprador"; pytest pruebas_aceptacion/test_integrante_2_Marcia.py -s
+```
+
+Resultado esperado: `5 passed`.
+
+> Las variables de entorno solo duran mientras la terminal esté abierta. Si no se configuran, las pruebas se detienen con el mensaje "Configura REAL_BUYER_EMAIL y REAL_BUYER_PASSWORD".
 
 ### Integrante 3 — Luciana Cecilia Yahuita Lazarte
 
