@@ -1,7 +1,10 @@
 """
 INTEGRANTE 1 — Ariana: pruebas de aceptación (ATDD) — 5 pruebas
 
-FLUJO: Búsqueda y ordenamiento de eventos, gestión de cupos y recomendaciones.
+FLUJO: Búsqueda, ordenamiento y filtrado de eventos (rol Comprador).
+
+Ejecutar solo este archivo:
+    pytest pruebas_aceptacion/test_integrante_1_Ariana.py -s
 """
 
 import re
@@ -52,7 +55,16 @@ def _precios_eventos(driver):
     return precios
 
 
-# CASO 16 — Buscar eventos por nombre
+# ******************************************************************************
+# PRUEBA DE ACEPTACIÓN 1
+# Historia de Usuario: Como comprador quiero buscar eventos por su nombre
+#                      para encontrar rápidamente el evento que me interesa.
+# Prueba de Aceptación / Caso de Prueba 16: Buscar eventos por nombre.
+# Resultado Esperado: Solo se muestran los eventos cuyo nombre contiene
+#                     el texto buscado.
+#
+# Ejecutar:  pytest pruebas_aceptacion/test_integrante_1_Ariana.py -k cuandoCompradorBuscaPorNombre -s
+# ******************************************************************************
 def cuandoCompradorBuscaPorNombreDebeMostrarEventosCoincidentes(driver, wait):
     # 1) PREPARACIÓN
     _iniciar_sesion(driver, wait, "comprador")
@@ -93,7 +105,16 @@ def cuandoCompradorBuscaPorNombreDebeMostrarEventosCoincidentes(driver, wait):
     assert all(nombre.lower() in resultado.lower() for resultado in resultados)
 
 
-# CASO 17 — Buscar eventos por ciudad
+# ******************************************************************************
+# PRUEBA DE ACEPTACIÓN 2
+# Historia de Usuario: Como comprador quiero buscar eventos por ciudad
+#                      para ver solo los eventos que se realizan donde estoy.
+# Prueba de Aceptación / Caso de Prueba 17: Buscar eventos por ciudad.
+# Resultado Esperado: Solo se muestran los eventos que corresponden a la
+#                     ciudad buscada ("La Paz").
+#
+# Ejecutar:  pytest pruebas_aceptacion/test_integrante_1_Ariana.py -k cuandoCompradorBuscaPorCiudad -s
+# ******************************************************************************
 def cuandoCompradorBuscaPorCiudadDebeMostrarEventosCoincidentes(driver, wait):
     # 1) PREPARACIÓN
     _iniciar_sesion(driver, wait, "comprador")
@@ -141,7 +162,16 @@ def cuandoCompradorBuscaPorCiudadDebeMostrarEventosCoincidentes(driver, wait):
     )
 
 
-# CASO 19 — Ordenar eventos por precio ascendente y descendente
+# ******************************************************************************
+# PRUEBA DE ACEPTACIÓN 3
+# Historia de Usuario: Como comprador quiero ordenar los eventos por precio
+#                      para comparar opciones según mi presupuesto.
+# Prueba de Aceptación / Caso de Prueba 19: Ordenar eventos por precio ascendente y descendente.
+# Resultado Esperado: Los eventos se muestran de menor a mayor precio y luego
+#                     de mayor a menor precio.
+#
+# Ejecutar:  pytest pruebas_aceptacion/test_integrante_1_Ariana.py -k cuandoCompradorOrdenaPorPrecio -s
+# ******************************************************************************
 def cuandoCompradorOrdenaPorPrecioDebeVerAmbosOrdenes(driver, wait):
     # 1) PREPARACIÓN
     _iniciar_sesion(driver, wait, "comprador")
@@ -190,7 +220,15 @@ def cuandoCompradorOrdenaPorPrecioDebeVerAmbosOrdenes(driver, wait):
 
 
 
-# CASO 23 — Filtrar eventos por la categoría "Música"
+# ******************************************************************************
+# PRUEBA DE ACEPTACIÓN 4
+# Historia de Usuario: Como comprador quiero filtrar los eventos por categoría
+#                      para ver solo los eventos de música.
+# Prueba de Aceptación / Caso de Prueba 23: Filtrar eventos por la categoría "Música".
+# Resultado Esperado: Solo se muestran eventos de la categoría "Música".
+#
+# Ejecutar:  pytest pruebas_aceptacion/test_integrante_1_Ariana.py -k cuandoCompradorFiltraPorCategoriaMusica -s
+# ******************************************************************************
 def cuandoCompradorFiltraPorCategoriaMusicaDebeVerSoloEventosDeMusica(
     driver, wait
 ):
@@ -256,7 +294,15 @@ def cuandoCompradorFiltraPorCategoriaMusicaDebeVerSoloEventosDeMusica(
         )
 
 
-# CASO 24 — Filtrar eventos por la categoría "Arte"
+# ******************************************************************************
+# PRUEBA DE ACEPTACIÓN 5
+# Historia de Usuario: Como comprador quiero filtrar los eventos por categoría
+#                      para ver solo los eventos de arte.
+# Prueba de Aceptación / Caso de Prueba 24: Filtrar eventos por la categoría "Arte".
+# Resultado Esperado: Solo se muestran eventos de la categoría "Arte".
+#
+# Ejecutar:  pytest pruebas_aceptacion/test_integrante_1_Ariana.py -k cuandoCompradorFiltraPorCategoriaArte -s
+# ******************************************************************************
 def cuandoCompradorFiltraPorCategoriaArteDebeVerSoloEventosDeArte(
     driver, wait
 ):
