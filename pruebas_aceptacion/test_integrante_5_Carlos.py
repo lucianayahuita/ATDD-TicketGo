@@ -349,3 +349,261 @@ def cuandoElCompradorConsultaSuPosicionYTiempoEstimado_debeVerDatosActualizados(
     finally:
         # Limpiar las entradas de ambos compradores
         limpiar_entradas(datos["event_id"], datos)
+
+
+def cuandoElCompradorAbandonaLaCola_debeLiberarSuPosicion(driver, wait):
+    # ********* 1) PREPARACIÓN *********
+
+    datos = preparar_evento()
+
+    try:
+        # Iniciar sesión con el segundo comprador
+        iniciar_sesion_comprador(driver, wait)
+
+        # Abrir el detalle del evento
+        driver.get(f"{BASE_URL}/dashboard/evento/{datos['event_id']}")
+
+        # ********* 2) LÓGICA DE LA PRUEBA *********
+
+        # Comprar para ingresar a la cola de espera
+        boton_comprar = wait.until(
+            EC.element_to_be_clickable(
+                (By.XPATH, "//button[normalize-space()='Comprar']")
+            )
+        )
+        boton_comprar.click()
+
+        # Esperar a que aparezca la cola
+        wait.until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, ".cola-espera-overlay"))
+        )
+
+        # Presionar el botón para abandonar la cola
+        boton_salir = wait.until(
+            EC.element_to_be_clickable(
+                (By.XPATH, "//button[contains(., 'Salir de la cola')]")
+            )
+        )
+        boton_salir.click()
+
+        # Aceptar la confirmación del navegador
+        alerta = wait.until(EC.alert_is_present())
+        alerta.accept()
+
+        # Esperar a que desaparezca la interfaz de cola
+        wait.until(
+            EC.invisibility_of_element_located(
+                (By.CSS_SELECTOR, ".cola-espera-overlay")
+            )
+        )
+
+        # Consultar el estado real del comprador en el backend
+        respuesta = requests.get(
+            f"{QUEUE_URL}/api/v1/queue/{datos['event_id']}/position/",
+            headers={"Authorization": f"Bearer {datos['buyer2_token']}"},
+            timeout=10,
+        )
+
+        resultado = respuesta.json()
+
+        # ********* 3) VERIFICACIÓN / ASSERT *********
+
+        assert (
+            respuesta.status_code == 200
+        ), f"Error consultando el estado: {respuesta.text}"
+
+        assert (
+            resultado.get("queued") is False
+        ), "El comprador continúa apareciendo como parte de la cola."
+
+        assert resultado.get("status") == "left", (
+            f"Se esperaba el estado 'left', "
+            f"pero se obtuvo: {resultado.get('status')}"
+        )
+
+        # Verificar que la interfaz ya no muestre la cola
+        assert (
+            len(driver.find_elements(By.CSS_SELECTOR, ".cola-espera-overlay")) == 0
+        ), "La pantalla de cola continúa visible."
+
+        print("\n========== RESULTADO CASO 3 ==========")
+        print("El comprador abandonó la cola correctamente.")
+        print("Estado en backend:", resultado.get("status"))
+        print("La pantalla de espera desapareció.")
+        print("======================================\n")
+
+    finally:
+        # Limpiar las entradas de ambos compradores
+        limpiar_entradas(datos["event_id"], datos)
+
+
+def cuandoSeLiberaUnCupo_elSiguienteCompradorEsAdmitido(driver, wait):
+    # ********* 1) PREPARACIÓN *********
+
+    datos = preparar_evento()
+
+    try:
+        # Iniciar sesión con el segundo comprador
+        iniciar_sesion_comprador(driver, wait)
+
+        # Abrir el detalle del evento
+        driver.get(f"{BASE_URL}/dashboard/evento/{datos['event_id']}")
+
+        # ********* 2) LÓGICA DE LA PRUEBA *********
+
+        # El segundo comprador intenta comprar e ingresa a la cola
+        boton_comprar = wait.until(
+            EC.element_to_be_clickable(
+                (By.XPATH, "//button[normalize-space()='Comprar']")
+            )
+        )
+        boton_comprar.click()
+
+        # Confirmar que el segundo comprador está esperando
+        wait.until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, ".cola-espera-overlay"))
+        )
+
+        # Liberar el cupo del primer comprador mediante el endpoint real
+        respuesta_salida = requests.delete(
+            f"{QUEUE_URL}/api/v1/queue/{datos['event_id']}/leave/",
+            headers={"Authorization": f"Bearer {datos['buyer1_token']}"},
+            timeout=10,
+        )
+
+        assert (
+            respuesta_salida.status_code == 200
+        ), f"No se pudo liberar el cupo: {respuesta_salida.text}"
+
+        # Consultar el estado del segundo comprador
+        respuesta_posicion = requests.get(
+            f"{QUEUE_URL}/api/v1/queue/{datos['event_id']}/position/",
+            headers={"Authorization": f"Bearer {datos['buyer2_token']}"},
+            timeout=10,
+        )
+
+        resultado = respuesta_posicion.json()
+
+        # ********* 3) VERIFICACIÓN / ASSERT *********
+
+        assert (
+            respuesta_posicion.status_code == 200
+        ), f"Error consultando la posición: {respuesta_posicion.text}"
+
+        assert (
+            resultado.get("queued") is False
+        ), "El segundo comprador continúa en espera."
+
+        assert resultado.get("status") == "admitted", (
+            f"Se esperaba 'admitted', pero se obtuvo: " f"{resultado.get('status')}"
+        )
+
+        # El frontend debe detectar la admisión mediante su polling
+        wait.until(
+            EC.invisibility_of_element_located(
+                (By.CSS_SELECTOR, ".cola-espera-overlay")
+            )
+        )
+
+        print("\n========== RESULTADO CASO 4 ==========")
+        print("El primer comprador liberó su cupo.")
+        print("El segundo comprador fue admitido automáticamente.")
+        print("Estado en backend:", resultado.get("status"))
+        print("======================================\n")
+
+    finally:
+        # Limpiar las entradas de ambos compradores
+        limpiar_entradas(datos["event_id"], datos)
+
+
+def cuandoElCompradorMinimizaYRegresaALaCola_debeConservarSuPosicion(driver, wait):
+    datos = preparar_evento()
+
+    try:
+        # 1. PREPARACIÓN
+        iniciar_sesion_comprador(driver, wait)
+
+        driver.get(f"{BASE_URL}/dashboard/evento/{datos['event_id']}")
+
+        boton_comprar = wait.until(
+            EC.element_to_be_clickable((By.XPATH, "//button[contains(., 'Comprar')]"))
+        )
+        boton_comprar.click()
+
+        wait.until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, ".cola-espera-overlay"))
+        )
+
+        # Obtener la posición inicial desde el backend
+        respuesta_inicial = requests.get(
+            f"{QUEUE_URL}/api/v1/queue/{datos['event_id']}/position/",
+            headers={"Authorization": f"Bearer {datos['buyer2_token']}"},
+            timeout=10,
+        )
+
+        assert respuesta_inicial.status_code == 200
+        posicion_inicial = respuesta_inicial.json()["position"]
+
+        print(f"\nPosición inicial: {posicion_inicial}")
+
+        # 2. LÓGICA
+        boton_minimizar = wait.until(
+            EC.element_to_be_clickable(
+                (By.XPATH, "//button[contains(., 'Minimizar y navegar')]")
+            )
+        )
+        boton_minimizar.click()
+
+        # Comprobar que desapareció la pantalla de espera
+        wait.until(
+            EC.invisibility_of_element_located(
+                (By.CSS_SELECTOR, ".cola-espera-overlay")
+            )
+        )
+
+        # Comprobar que aparece el banner flotante
+        banner = wait.until(
+            EC.visibility_of_element_located(
+                (By.XPATH, "//*[contains(text(), 'En cola de espera')]")
+            )
+        )
+
+        assert banner.is_displayed()
+
+        # Volver a abrir la cola desde el botón "Ver"
+        boton_ver = wait.until(
+            EC.element_to_be_clickable((By.XPATH, "//button[normalize-space()='Ver']"))
+        )
+        boton_ver.click()
+
+        # 3. VERIFICACIÓN / ASSERT
+        overlay = wait.until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, ".cola-espera-overlay"))
+        )
+
+        assert overlay.is_displayed()
+
+        respuesta_final = requests.get(
+            f"{QUEUE_URL}/api/v1/queue/{datos['event_id']}/position/",
+            headers={"Authorization": f"Bearer {datos['buyer2_token']}"},
+            timeout=10,
+        )
+
+        assert respuesta_final.status_code == 200
+
+        estado_final = respuesta_final.json()
+
+        assert estado_final["queued"] is True
+        assert estado_final["status"] == "waiting"
+        assert estado_final["position"] <= posicion_inicial
+
+        posicion_mostrada = wait.until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, ".cola-posicion-numero"))
+        )
+
+        print(f"Posición después de regresar: {estado_final['position']}")
+        print(f"Posición mostrada en pantalla: {posicion_mostrada.text}")
+        print("El comprador conservó su estado en la cola.")
+
+    finally:
+        limpiar_entradas(datos["event_id"], datos)
