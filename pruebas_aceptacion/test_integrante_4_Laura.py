@@ -82,7 +82,14 @@ def _crear_evento(driver, wait, nombre):
         "Evento controlado para las pruebas de aceptación de Laura."
     )
     campo_fecha = driver.find_element(By.NAME, "fecha")
-    campo_fecha.send_keys(fecha.strftime("%m/%d/%Y"))
+    # Se asigna la fecha en formato AAAA-MM-DD con JavaScript para que no dependa de si el teclado esta en espanol o ingles
+    driver.execute_script(
+        "const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;"
+        "setter.call(arguments[0], arguments[1]);"
+        "arguments[0].dispatchEvent(new Event('input', { bubbles: true }));"
+        "arguments[0].dispatchEvent(new Event('change', { bubbles: true }));",
+        campo_fecha, fecha.isoformat(),
+    )
     wait.until(lambda pagina: campo_fecha.get_attribute("value") == fecha.isoformat())
     driver.find_element(By.NAME, "hora").send_keys("19:30")
 
