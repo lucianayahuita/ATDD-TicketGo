@@ -218,7 +218,7 @@ def cuandoElCupoConcurrenteEstaOcupado_elSegundoCompradorEntraEnCola(driver, wai
 
         iniciar_sesion_comprador(driver, wait)
 
-        driver.get(f"{BASE_URL}/dashboard/eventos/{datos['event_id']}")
+        driver.get(f"{BASE_URL}/dashboard/evento/{datos['event_id']}")
 
         boton_comprar = wait.until(
             EC.element_to_be_clickable(
