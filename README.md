@@ -36,7 +36,7 @@ ATDD-TicketGo/
     ├── test_integrante_1_Ariana.py
     ├── test_integrante_2_Marcia.py
     ├── test_integrante_3_Luciana.py
-    ├── test_integrante_4_Integrante4.py
+    ├── test_integrante_4_Laura.py
     └── test_integrante_5_Integrante5.py
 ```
 
@@ -138,14 +138,42 @@ def cuandoCompradorIngresaCredencialesValidas_debeEntrarAlDashboard(driver, wait
 
 | Integrante | Flujo / proceso | Archivo | Pruebas |
 |---|---|---|:---:|
-| Ariana | _por definir_ | `test_integrante_1_Ariana.py` | 5 |
+| Ariana | Búsqueda, ordenamiento y filtrado de eventos (Comprador) | `test_integrante_1_Ariana.py` | 5 |
 | Marcia | Exploración de eventos, historial de compras y selección de asientos (Comprador) | `test_integrante_2_Marcia.py` | 5 |
 | Luciana Cecilia Yahuita Lazarte | Inicio/cierre de sesión y registro de usuarios | `test_integrante_3_Luciana.py` | 5 |
-| Integrante 4 | _por definir_ | `test_integrante_4_Integrante4.py` | 5 |
-| Integrante 5 | _por definir_ | `test_integrante_5_Integrante5.py` | 5 |
+| Laura | Gestión de eventos y zonas (Promotor) y suspensión de usuarios (Administrador) | `test_integrante_4_Laura.py` | 5 |
+| Integrante 5 | _pendiente_ | `test_integrante_5_Integrante5.py` | 5 (sin implementar) |
 | **Total** | | | **25** |
 
 Los 5 casos de cada integrante deben ser parte de los casos de prueba del **Entregable #2**.
+
+### Integrante 1 — Ariana
+
+**Flujo / proceso:** búsqueda, ordenamiento y filtrado de eventos (rol Comprador).
+**Archivo:** `pruebas_aceptacion/test_integrante_1_Ariana.py`
+
+Usa **datos reales** (sin mocks): inicia sesión con `comprador@ticketproject.com` y trabaja sobre los eventos publicados.
+
+| # | Prueba de aceptación | Caso de prueba (Entregable #2) | Qué verifica |
+|---|---|---|---|
+| 1 | `cuandoCompradorBuscaPorNombreDebeMostrarEventosCoincidentes` | Caso 16 — Buscar eventos por nombre | Solo se muestran los eventos cuyo nombre contiene el texto buscado |
+| 2 | `cuandoCompradorBuscaPorCiudadDebeMostrarEventosCoincidentes` | Caso 17 — Buscar eventos por ciudad | Al buscar "La Paz" solo se muestran eventos de esa ciudad |
+| 3 | `cuandoCompradorOrdenaPorPrecioDebeVerAmbosOrdenes` | Caso 19 — Ordenar por precio | Los eventos se ordenan de menor a mayor y de mayor a menor precio |
+| 4 | `cuandoCompradorFiltraPorCategoriaMusicaDebeVerSoloEventosDeMusica` | Caso 23 — Filtrar por "Música" | Solo se muestran eventos de la categoría "Música" |
+| 5 | `cuandoCompradorFiltraPorCategoriaArteDebeVerSoloEventosDeArte` | Caso 24 — Filtrar por "Arte" | Solo se muestran eventos de la categoría "Arte" |
+
+**Prerrequisitos:**
+
+1. Cuentas creadas con `seed_users.py` (en particular `comprador@ticketproject.com`).
+2. Eventos **publicados**: al menos uno cuya **Ubicación** contenga "La Paz" (TicketGo no guarda el campo Ciudad y muestra la ubicación en su lugar), al menos uno de **Música**, uno de **Arte** y dos con **precios distintos**.
+
+Ejecutar:
+
+```bash
+pytest pruebas_aceptacion/test_integrante_1_Ariana.py -s
+```
+
+Resultado esperado: `5 passed`.
 
 ### Integrante 2 — Marcia
 
@@ -209,3 +237,50 @@ pytest pruebas_aceptacion/test_integrante_3_Luciana.py -s
 ```
 
 Resultado esperado: `5 passed`.
+
+### Integrante 4 — Laura
+
+**Flujo / proceso:** gestión de eventos y zonas por el Promotor y suspensión de usuarios por el Administrador.
+**Requisitos:** RF-22, RF-24, RF-30 · **Archivo:** `pruebas_aceptacion/test_integrante_4_Laura.py`
+
+Usa **datos reales** (sin mocks). Las pruebas 2, 3 y 4 **crean eventos nuevos** en la base de datos en cada ejecución.
+
+| # | Prueba de aceptación | Caso de prueba (Entregable #2) | Qué verifica |
+|---|---|---|---|
+| 1 | `cuandoPromotorIntentaCrearEventoVacio_debeMostrarValidacionesYNoCrearEvento` | Caso 62 — LAU-RF22-02 (RF-22) | Al intentar crear un evento con campos vacíos se muestran las validaciones y no se crea el evento |
+| 2 | `cuandoPromotorEditaEventoPropio_debePersistirNombreYUbicacion` | Caso 63 — LAU-RF22-03 (RF-22) | El promotor crea y edita su propio evento, y el nombre y la ubicación nuevos se guardan |
+| 3 | `cuandoPromotorCreaTipoEntradaValido_debeMostrarZonaYCupoConfigurado` | Caso 68 — LAU-RF24-01 (RF-24) | Se crea una zona de 2 filas × 5 asientos y se muestra con su cupo configurado |
+| 4 | `cuandoPromotorIntentaEditarEventoAjeno_debeRecibirAccesoDenegado` | Caso 64 — LAU-RF22-04 (RF-22) | Un promotor no puede editar un evento de otro promotor (acceso denegado) |
+| 5 | `cuandoAdministradorSuspendeYReactivaComprador_debeDejarloActivo` | Caso 75 — LAU-RF30-01 (RF-30) | El administrador suspende y luego reactiva a un comprador, que queda activo |
+
+**Prerrequisitos:** cuentas creadas con `seed_users.py`: `promotor@ticketproject.com`, `admin@ticketproject.com` y `comprador@ticketproject.com`.
+
+Ejecutar:
+
+```bash
+pytest pruebas_aceptacion/test_integrante_4_Laura.py -s
+```
+
+Resultado esperado: `5 passed`.
+
+---
+
+## ▶️ Ejecutar todas las pruebas del equipo
+
+Las pruebas de Marcia necesitan las variables `REAL_BUYER_EMAIL` y `REAL_BUYER_PASSWORD` (ver su sección). En Git Bash, desde `ATDD-TicketGo` con el `venv` activo:
+
+```bash
+export REAL_BUYER_EMAIL="correo-del-comprador@ejemplo.com"
+export REAL_BUYER_PASSWORD='ContraseñaDelComprador'
+pytest
+```
+
+| Integrante | Pruebas implementadas |
+|---|:---:|
+| 1 — Ariana | 5 |
+| 2 — Marcia | 5 |
+| 3 — Luciana | 5 |
+| 4 — Laura | 5 |
+| 5 — pendiente | 0 (aparecen como `SKIPPED`) |
+| **Total implementado** | **20 de 25** |
+
