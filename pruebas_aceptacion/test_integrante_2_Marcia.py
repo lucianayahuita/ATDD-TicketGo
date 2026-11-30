@@ -14,7 +14,9 @@ Las pruebas usan autenticación y datos reales; requieren REAL_BUYER_EMAIL y
 REAL_BUYER_PASSWORD.
 """
 from selenium.webdriver.common.by import By
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 
 from conftest import BASE_URL
 
@@ -236,9 +238,25 @@ def cuandoCompradorConsultaUnEvento_debeRespetarLaDisponibilidadRealDeEntradas(
             tipos_entrada = wait.until(
                 EC.visibility_of_element_located((By.CSS_SELECTOR, ".tipos-entrada"))
             )
-            tipos_entrada.find_element(
-                By.XPATH, ".//button[normalize-space()='Seleccionar Asientos']"
-            ).click()
+            # Si la admisión anterior a la cola virtual venció (más de 15 min
+            # desde la última ejecución), el primer clic recibe "tiempo expirado"
+            # y no abre el mapa; el sistema libera la admisión y el segundo clic
+            # vuelve a admitir al comprador. Por eso se intenta hasta 2 veces.
+            for _intento in range(2):
+                driver.find_element(
+                    By.XPATH,
+                    "//div[contains(@class,'tipos-entrada')]"
+                    "//button[normalize-space()='Seleccionar Asientos']",
+                ).click()
+                try:
+                    WebDriverWait(driver, 10).until(
+                        EC.visibility_of_element_located(
+                            (By.CSS_SELECTOR, "button.seat.available")
+                        )
+                    )
+                    break
+                except TimeoutException:
+                    continue
             wait.until(
                 EC.visibility_of_element_located(
                     (By.CSS_SELECTOR, "button.seat.available")
