@@ -37,7 +37,7 @@ ATDD-TicketGo/
     ├── test_integrante_2_Marcia.py
     ├── test_integrante_3_Luciana.py
     ├── test_integrante_4_Laura.py
-    └── test_integrante_5_Integrante5.py
+    └── test_integrante_5_Carlos.py
 ```
 
 Cada integrante tiene **su propio archivo con 5 pruebas** (5 integrantes × 5 = **25 pruebas**).
@@ -102,7 +102,7 @@ Chrome se abrirá solo y realizará los pasos. Para ejecutar sin ventana:
 
 Si el frontend corre en otra URL: `BASE_URL=http://localhost:3001 pytest`.
 
-Las pruebas que aún no se implementaron aparecen como **SKIPPED** (pendientes), no como aprobadas.
+Las 25 pruebas de los 5 integrantes están implementadas (más el ejemplo `test_00`).
 
 ---
 
@@ -232,7 +232,7 @@ def cuandoCompradorIngresaCredencialesValidas_debeEntrarAlDashboard(driver, wait
 | Marcia | Exploración de eventos, historial de compras y selección de asientos (Comprador) | `test_integrante_2_Marcia.py` | 5 |
 | Luciana Cecilia Yahuita Lazarte | Inicio/cierre de sesión y registro de usuarios | `test_integrante_3_Luciana.py` | 5 |
 | Laura | Gestión de eventos y zonas (Promotor) y suspensión de usuarios (Administrador) | `test_integrante_4_Laura.py` | 5 |
-| Integrante 5 | _pendiente_ | `test_integrante_5_Integrante5.py` | 5 (sin implementar) |
+| Carlos | Cola virtual y concurrencia (Comprador) | `test_integrante_5_Carlos.py` | 5 |
 | **Total** | | | **25** |
 
 Los 5 casos de cada integrante deben ser parte de los casos de prueba del **Entregable #2**.
@@ -353,6 +353,36 @@ pytest pruebas_aceptacion/test_integrante_4_Laura.py -s
 
 Resultado esperado: `5 passed`.
 
+### Integrante 5 — Carlos
+
+**Flujo / proceso:** cola virtual de compra y control de concurrencia (rol Comprador).
+**Archivo:** `pruebas_aceptacion/test_integrante_5_Carlos.py`
+
+Usa **datos reales**: la preparación crea por API un evento nuevo con cola de **1 usuario concurrente** y hace que un primer comprador ocupe ese cupo; la lógica y la verificación se hacen con Selenium sobre el frontend real y consultando el estado de la cola en `service-queue`.
+
+| # | Prueba de aceptación | Qué verifica |
+|---|---|---|
+| 1 | `cuandoElCupoConcurrenteEstaOcupado_elSegundoCompradorEntraEnCola` | Si el cupo concurrente está ocupado, un segundo comprador que presiona "Comprar" entra a la cola de espera en la posición #1 |
+| 2 | `cuandoElCompradorConsultaSuPosicionYTiempoEstimado_debeVerDatosActualizados` | El comprador en cola ve su posición y el tiempo estimado de espera, coherentes con los datos del backend |
+| 3 | `cuandoElCompradorAbandonaLaCola_debeLiberarSuPosicion` | Al presionar "Salir de la cola", desaparece la pantalla de espera y el backend registra el estado `left` |
+| 4 | `cuandoSeLiberaUnCupo_elSiguienteCompradorEsAdmitido` | Cuando el primer comprador libera su cupo, el siguiente en la cola es admitido automáticamente (`admitted`) |
+| 5 | `cuandoElCompradorMinimizaYRegresaALaCola_debeConservarSuPosicion` | Si el comprador sale de la pantalla y vuelve, conserva su posición en la cola |
+
+**Prerrequisitos:**
+
+1. Cuentas creadas con `seed_users.py`: `promotor@ticketproject.com` y `comprador@ticketproject.com`. El segundo comprador (`comprador.atdd.cola@ticketproject.com`) lo crea la prueba automáticamente si no existe.
+2. `service-auth` (8000), `service-events` (8002) y `service-queue` (8003) encendidos, porque la preparación llama directamente a sus APIs.
+3. Librería `requests` instalada (incluida en `requirements.txt`).
+4. Cada ejecución crea eventos `ATDD Cola Virtual ...`; antes de una ejecución completa, desactivar los eventos `ATDD` acumulados (ver la guía paso a paso, Paso 3).
+
+Ejecutar:
+
+```bash
+pytest pruebas_aceptacion/test_integrante_5_Carlos.py -s
+```
+
+Resultado esperado: `5 passed`.
+
 ---
 
 ## ▶️ Ejecutar todas las pruebas del equipo
@@ -371,6 +401,8 @@ pytest
 | 2 — Marcia | 5 |
 | 3 — Luciana | 5 |
 | 4 — Laura | 5 |
-| 5 — pendiente | 0 (aparecen como `SKIPPED`) |
-| **Total implementado** | **20 de 25** |
+| 5 — Carlos | 5 |
+| **Total implementado** | **25 de 25** |
+
+Con el ejemplo `test_00_ejemplo_login.py`, `pytest` ejecuta **26 pruebas**. Resultado esperado: `26 passed`.
 
