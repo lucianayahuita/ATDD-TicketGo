@@ -28,20 +28,49 @@ fixture `driver` en `conftest.py`, `Assert.assertEquals` → `assert`.
 ```
 ATDD-TicketGo/
 ├── README.md
-├── requirements.txt              # selenium + pytest
+├── requirements.txt              # selenium, pytest, requests, pytest-html
 ├── pytest.ini                    # configuración de pytest (funciones "cuando...")
+├── reportes/                     # reporte HTML de la última ejecución
 └── pruebas_aceptacion/
-    ├── conftest.py               # abre/cierra Chrome, URL base, cuentas de prueba, login
-    ├── test_00_ejemplo_login.py  # ejemplo de referencia del formato
-    ├── test_integrante_1_Ariana.py
-    ├── test_integrante_2_Marcia.py
-    ├── test_integrante_3_Luciana.py
-    ├── test_integrante_4_Laura.py
-    └── test_integrante_5_Carlos.py
+    ├── conftest.py               # abre/cierra Chrome, URL base, cuentas de prueba, fixtures
+    ├── ariana/                   # Integrante 1
+    │   ├── utilidades_ariana.py
+    │   ├── test_ariana_01_buscar_por_nombre.py
+    │   ├── test_ariana_02_buscar_por_ciudad.py
+    │   ├── test_ariana_03_ordenar_por_precio.py
+    │   ├── test_ariana_04_filtrar_musica.py
+    │   └── test_ariana_05_filtrar_arte.py
+    ├── marcia/                   # Integrante 2
+    │   ├── test_marcia_01_eventos_disponibles.py
+    │   ├── test_marcia_02_catalogo.py
+    │   ├── test_marcia_03_historial_con_compras.py
+    │   ├── test_marcia_04_estado_historial.py
+    │   └── test_marcia_05_limite_asientos.py
+    ├── luciana/                  # Integrante 3
+    │   ├── utilidades_luciana.py
+    │   ├── test_luciana_01_login_promotor.py
+    │   ├── test_luciana_02_contrasena_incorrecta.py
+    │   ├── test_luciana_03_cerrar_y_volver_a_ingresar.py
+    │   ├── test_luciana_04_login_administrador.py
+    │   └── test_luciana_05_registro_contrasenas_distintas.py
+    ├── laura/                    # Integrante 4
+    │   ├── utilidades_laura.py
+    │   ├── test_laura_01_evento_vacio.py
+    │   ├── test_laura_02_editar_evento_propio.py
+    │   ├── test_laura_03_crear_zona.py
+    │   ├── test_laura_04_editar_evento_ajeno.py
+    │   └── test_laura_05_suspender_comprador.py
+    └── carlos/                   # Integrante 5
+        ├── utilidades_carlos.py
+        ├── test_carlos_01_cupo_ocupado_entra_en_cola.py
+        ├── test_carlos_02_posicion_y_tiempo.py
+        ├── test_carlos_03_abandonar_cola.py
+        ├── test_carlos_04_siguiente_admitido.py
+        └── test_carlos_05_conservar_posicion.py
 ```
 
-Cada integrante tiene **su propio archivo con 5 pruebas** (5 integrantes × 5 = **25 pruebas**).
-Renombren su archivo con su nombre si todavía dice `IntegranteN`.
+Cada integrante tiene **su propia carpeta** con **5 archivos, una prueba de aceptación por archivo** (5 integrantes × 5 = **25 pruebas**).
+Los archivos `utilidades_<persona>.py` contienen funciones de apoyo que comparten las pruebas de esa persona (por ejemplo, iniciar sesión o crear un evento); no son pruebas y pytest no los ejecuta.
 
 ---
 
@@ -89,7 +118,8 @@ pip install -r requirements.txt
 
 ```bash
 pytest                                                        # todas
-pytest pruebas_aceptacion/test_integrante_3_Luciana.py        # solo un integrante
+pytest pruebas_aceptacion/luciana                             # solo un integrante (su carpeta)
+pytest pruebas_aceptacion/luciana/test_luciana_04_login_administrador.py   # una sola prueba
 pytest -k ComprarSinEntradas                                  # una prueba por parte de su nombre
 ```
 
@@ -102,7 +132,7 @@ Chrome se abrirá solo y realizará los pasos. Para ejecutar sin ventana:
 
 Si el frontend corre en otra URL: `BASE_URL=http://localhost:3001 pytest`.
 
-Las 25 pruebas de los 5 integrantes están implementadas (más el ejemplo `test_00`).
+Las 25 pruebas de los 5 integrantes están implementadas.
 
 ---
 
@@ -174,7 +204,7 @@ export REAL_BUYER_PASSWORD='ContraseñaDelComprador'
 pytest -v --html=reportes/reporte_aceptacion.html --self-contained-html
 ```
 
-Tarda ~4–5 minutos. Resultado esperado: **`26 passed`** (25 de los integrantes + el ejemplo `test_00`).
+Tarda ~4–5 minutos. Resultado esperado: **`25 passed`** (5 por cada integrante).
 
 ### Paso 7 — Ver el reporte de ejecución
 
@@ -226,13 +256,13 @@ def cuandoCompradorIngresaCredencialesValidas_debeEntrarAlDashboard(driver, wait
 
 ## 🗂️ Flujos y casos de prueba por integrante
 
-| Integrante | Flujo / proceso | Archivo | Pruebas |
+| Integrante | Flujo / proceso | Carpeta | Pruebas |
 |---|---|---|:---:|
-| Ariana | Búsqueda, ordenamiento y filtrado de eventos (Comprador) | `test_integrante_1_Ariana.py` | 5 |
-| Marcia | Exploración de eventos, historial de compras y selección de asientos (Comprador) | `test_integrante_2_Marcia.py` | 5 |
-| Luciana Cecilia Yahuita Lazarte | Inicio/cierre de sesión y registro de usuarios | `test_integrante_3_Luciana.py` | 5 |
-| Laura | Gestión de eventos y zonas (Promotor) y suspensión de usuarios (Administrador) | `test_integrante_4_Laura.py` | 5 |
-| Carlos | Cola virtual y concurrencia (Comprador) | `test_integrante_5_Carlos.py` | 5 |
+| Ariana | Búsqueda, ordenamiento y filtrado de eventos (Comprador) | `ariana/` | 5 |
+| Marcia | Exploración de eventos, historial de compras y selección de asientos (Comprador) | `marcia/` | 5 |
+| Luciana Cecilia Yahuita Lazarte | Inicio/cierre de sesión y registro de usuarios | `luciana/` | 5 |
+| Laura | Gestión de eventos y zonas (Promotor) y suspensión de usuarios (Administrador) | `laura/` | 5 |
+| Carlos | Cola virtual y concurrencia (Comprador) | `carlos/` | 5 |
 | **Total** | | | **25** |
 
 Los 5 casos de cada integrante deben ser parte de los casos de prueba del **Entregable #2**.
@@ -240,7 +270,7 @@ Los 5 casos de cada integrante deben ser parte de los casos de prueba del **Entr
 ### Integrante 1 — Ariana
 
 **Flujo / proceso:** búsqueda, ordenamiento y filtrado de eventos (rol Comprador).
-**Archivo:** `pruebas_aceptacion/test_integrante_1_Ariana.py`
+**Archivo:** `pruebas_aceptacion/ariana/` (un archivo por prueba)
 
 Usa **datos reales** (sin mocks): inicia sesión con `comprador@ticketproject.com` y trabaja sobre los eventos publicados.
 
@@ -260,7 +290,7 @@ Usa **datos reales** (sin mocks): inicia sesión con `comprador@ticketproject.co
 Ejecutar:
 
 ```bash
-pytest pruebas_aceptacion/test_integrante_1_Ariana.py -s
+pytest pruebas_aceptacion/ariana -s
 ```
 
 Resultado esperado: `5 passed`.
@@ -268,7 +298,7 @@ Resultado esperado: `5 passed`.
 ### Integrante 2 — Marcia
 
 **Flujo / proceso:** exploración del catálogo de eventos, historial de compras y límite de selección de asientos (rol Comprador).
-**Archivo:** `pruebas_aceptacion/test_integrante_2_Marcia.py`
+**Archivo:** `pruebas_aceptacion/marcia/` (un archivo por prueba)
 
 Estas pruebas usan el **sistema real** (sin datos simulados): inician sesión con una cuenta real de Comprador y leen eventos y compras de la base de datos de TicketGo.
 
@@ -294,13 +324,13 @@ Estas pruebas usan el **sistema real** (sin datos simulados): inician sesión co
 ```bash
 export REAL_BUYER_EMAIL="correo-del-comprador@ejemplo.com"
 export REAL_BUYER_PASSWORD='ContraseñaDelComprador'
-pytest pruebas_aceptacion/test_integrante_2_Marcia.py -s
+pytest pruebas_aceptacion/marcia -s
 ```
 
 En PowerShell:
 
 ```powershell
-$env:REAL_BUYER_EMAIL="correo-del-comprador@ejemplo.com"; $env:REAL_BUYER_PASSWORD="ContraseñaDelComprador"; pytest pruebas_aceptacion/test_integrante_2_Marcia.py -s
+$env:REAL_BUYER_EMAIL="correo-del-comprador@ejemplo.com"; $env:REAL_BUYER_PASSWORD="ContraseñaDelComprador"; pytest pruebas_aceptacion/marcia -s
 ```
 
 Resultado esperado: `5 passed`.
@@ -310,7 +340,7 @@ Resultado esperado: `5 passed`.
 ### Integrante 3 — Luciana Cecilia Yahuita Lazarte
 
 **Flujo / proceso:** inicio y cierre de sesión (Promotor y Administrador) y registro de usuarios.
-**Requisitos:** RF-01, RF-05, RF-29 · **Archivo:** `pruebas_aceptacion/test_integrante_3_Luciana.py`
+**Requisitos:** RF-01, RF-05, RF-29 · **Archivo:** `pruebas_aceptacion/luciana/` (un archivo por prueba)
 
 | # | Prueba de aceptación | Caso de prueba (Entregable #2) | Qué verifica |
 |---|---|---|---|
@@ -323,7 +353,7 @@ Resultado esperado: `5 passed`.
 Ejecutar:
 
 ```bash
-pytest pruebas_aceptacion/test_integrante_3_Luciana.py -s
+pytest pruebas_aceptacion/luciana -s
 ```
 
 Resultado esperado: `5 passed`.
@@ -331,7 +361,7 @@ Resultado esperado: `5 passed`.
 ### Integrante 4 — Laura
 
 **Flujo / proceso:** gestión de eventos y zonas por el Promotor y suspensión de usuarios por el Administrador.
-**Requisitos:** RF-22, RF-24, RF-30 · **Archivo:** `pruebas_aceptacion/test_integrante_4_Laura.py`
+**Requisitos:** RF-22, RF-24, RF-30 · **Archivo:** `pruebas_aceptacion/laura/` (un archivo por prueba)
 
 Usa **datos reales** (sin mocks). Las pruebas 2, 3 y 4 **crean eventos nuevos** en la base de datos en cada ejecución.
 
@@ -348,7 +378,7 @@ Usa **datos reales** (sin mocks). Las pruebas 2, 3 y 4 **crean eventos nuevos** 
 Ejecutar:
 
 ```bash
-pytest pruebas_aceptacion/test_integrante_4_Laura.py -s
+pytest pruebas_aceptacion/laura -s
 ```
 
 Resultado esperado: `5 passed`.
@@ -356,7 +386,7 @@ Resultado esperado: `5 passed`.
 ### Integrante 5 — Carlos
 
 **Flujo / proceso:** cola virtual de compra y control de concurrencia (rol Comprador).
-**Archivo:** `pruebas_aceptacion/test_integrante_5_Carlos.py`
+**Archivo:** `pruebas_aceptacion/carlos/` (un archivo por prueba)
 
 Usa **datos reales**: la preparación crea por API un evento nuevo con cola de **1 usuario concurrente** y hace que un primer comprador ocupe ese cupo; la lógica y la verificación se hacen con Selenium sobre el frontend real y consultando el estado de la cola en `service-queue`.
 
@@ -378,7 +408,7 @@ Usa **datos reales**: la preparación crea por API un evento nuevo con cola de *
 Ejecutar:
 
 ```bash
-pytest pruebas_aceptacion/test_integrante_5_Carlos.py -s
+pytest pruebas_aceptacion/carlos -s
 ```
 
 Resultado esperado: `5 passed`.
@@ -404,5 +434,5 @@ pytest
 | 5 — Carlos | 5 |
 | **Total implementado** | **25 de 25** |
 
-Con el ejemplo `test_00_ejemplo_login.py`, `pytest` ejecuta **26 pruebas**. Resultado esperado: `26 passed`.
+`pytest` ejecuta las **25 pruebas**. Resultado esperado: `25 passed`.
 
